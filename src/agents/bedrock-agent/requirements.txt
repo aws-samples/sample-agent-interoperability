@@ -1,0 +1,5 @@
+google-adk
+a2a-sdk
+litellm
+boto3
+uvicorn

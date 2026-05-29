@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# CDK
+cdk.out/
+cdk.context.json
+
+# AgentCore
+.agentcore/
+
+# Environment
+.env
+.env.*
+
+# Project-specific instructions (deployment details, not for public)
+CLAUDE.md
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+*.pem
+*.key
+client_secret_*.json
+.gcp
+.google-api-key
+.aws-profile
+frontend/.env
+scripts/.test-config
+
+# PCSR artifacts and internal dev docs (not for public)
+docs/pcsr-artifacts/
+docs/superpowers/
+ProbeScanExport-*.csv
+.ash/
+dsr-*.xlsx
+linkedin-post.md
+github-listing.md
+
+# Generated diagrams at root
+aws-gcp*.png
+

@@ -1,0 +1,33 @@
+{
+  "name": "bedrock_demo_agent",
+  "description": "Demo agent using AWS Bedrock Claude, with weather and calculator tools via AgentCore Gateway.",
+  "url": "http://0.0.0.0:9000",
+  "version": "0.1.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "capabilities": {},
+  "supportsAuthenticatedExtendedCard": false,
+  "skills": [
+    {
+      "id": "bedrock_demo_agent",
+      "name": "model",
+      "description": "Demo agent using AWS Bedrock Claude. Can answer questions, check weather, and perform calculations using available tools.",
+      "tags": ["llm"],
+      "examples": []
+    },
+    {
+      "id": "bedrock_demo_agent-get_weather",
+      "name": "get_weather",
+      "description": "Get current weather for a city including temperature, conditions, and humidity.",
+      "tags": ["llm", "tools"]
+    },
+    {
+      "id": "bedrock_demo_agent-calculate",
+      "name": "calculate",
+      "description": "Evaluate a mathematical expression and return the result.",
+      "tags": ["llm", "tools"]
+    }
+  ]
+}

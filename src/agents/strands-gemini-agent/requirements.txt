@@ -1,0 +1,5 @@
+strands-agents[a2a]
+google-genai
+httpx
+uvicorn
+fastapi

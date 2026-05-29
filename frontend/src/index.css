@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* ── Design System: CSS Variables (matching agentcore-reactflow theme) ── */
+:root {
+  /* Surfaces */
+  --bg-app:       #f7f5f2;
+  --bg-primary:   #ffffff;
+  --bg-secondary: #f9fafb;
+  --bg-tertiary:  #f3f4f6;
+  --bg-sunken:    #f3f4f6;
+
+  /* Text */
+  --text-primary:   #111827;
+  --text-secondary: #374151;
+  --text-tertiary:  #6b7280;
+  --text-muted:     #9ca3af;
+  --text-disabled:  #d1d5db;
+
+  /* Borders */
+  --border-primary: #e5e7eb;
+  --border-strong:  #9ca3af;
+
+  /* Accent (Indigo) */
+  --accent:         #4f46e5;
+  --accent-hover:   #4338ca;
+  --accent-subtle:  rgba(99, 102, 241, 0.08);
+  --accent-text:    #4f46e5;
+
+  /* Status */
+  --status-success:      #10b981;
+  --status-success-text: #065f46;
+  --status-error:        #ef4444;
+  --status-info:         #3b82f6;
+
+  /* Cards */
+  --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
+  --card-ring:   0 0 0 1px rgb(0 0 0 / 0.04);
+
+  /* Header */
+  --header-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* ── Base ── */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-tertiary);
+}
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}

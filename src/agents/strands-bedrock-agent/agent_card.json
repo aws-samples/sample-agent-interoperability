@@ -1,0 +1,21 @@
+{
+  "name": "strands_bedrock_agent",
+  "description": "Strands agent using AWS Bedrock Claude natively, with Gateway MCP tools.",
+  "url": "http://0.0.0.0:9000",
+  "version": "0.1.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "capabilities": {},
+  "supportsAuthenticatedExtendedCard": false,
+  "skills": [
+    {
+      "id": "strands_bedrock_agent",
+      "name": "model",
+      "description": "Strands agent with Bedrock Claude. Weather, calculations, text analysis via Gateway.",
+      "tags": ["llm"],
+      "examples": []
+    }
+  ]
+}

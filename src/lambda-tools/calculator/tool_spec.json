@@ -1,0 +1,16 @@
+[
+  {
+    "name": "calculate",
+    "description": "Evaluate a mathematical expression and return the result. Supports basic arithmetic operations (+, -, *, /) and parentheses.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "type": "string",
+          "description": "A mathematical expression to evaluate (e.g. '2 + 3 * 4', '(10 + 5) / 3')"
+        }
+      },
+      "required": ["expression"]
+    }
+  }
+]

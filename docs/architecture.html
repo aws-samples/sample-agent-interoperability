@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS × GCP Agent Interoperability — Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f5f3ef;
+    --card: #ffffff;
+    --border: #e2e0dc;
+    --text: #1a1a1a;
+    --muted: #8a8680;
+    --aws: #0891b2;
+    --gcp: #4285f4;
+    --accent: #4f46e5;
+    --strands: #059669;
+    --adk: #0891b2;
+    --orange: #c2410c;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 40px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+  h1 span { color: var(--muted); font-weight: 300; }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 40px;
+    font-weight: 300;
+  }
+
+  .diagram {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ── Layers ── */
+  .layer {
+    position: relative;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 20px 20px;
+    margin-bottom: 16px;
+    background: rgba(255,255,255,0.4);
+  }
+  .layer-label {
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    padding: 2px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    background: var(--bg);
+    border-radius: 4px;
+  }
+
+  /* ── Nodes ── */
+  .node {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+    font-size: 13px;
+    font-weight: 500;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .node:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .node .icon { font-size: 18px; }
+  .node .sub { font-size: 10px; color: var(--muted); font-weight: 300; display: block; margin-top: 1px; }
+  .node.small { padding: 6px 10px; font-size: 11px; }
+  .node.small .icon { font-size: 14px; }
+
+  /* ── Flex rows ── */
+  .row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ── Arrows ── */
+  .arrow-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 0;
+    color: var(--muted);
+  }
+  .arrow-down .line { width: 1.5px; height: 20px; background: var(--border); }
+  .arrow-down .head { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--border); }
+  .arrow-down .label { font-size: 9px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px; margin: 2px 0; }
+
+  .arrow-row {
+    display: flex;
+    justify-content: center;
+    gap: 80px;
+    padding: 4px 0;
+  }
+
+  /* ── Tags ── */
+  .tags {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .tag {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.03);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Color accents ── */
+  .c-aws { color: var(--aws); }
+  .c-gcp { color: var(--gcp); }
+  .c-accent { color: var(--accent); }
+  .c-strands { color: var(--strands); }
+  .c-orange { color: var(--orange); }
+  .b-aws { border-color: rgba(8,145,178,0.25); background: rgba(8,145,178,0.03); }
+  .b-gcp { border-color: rgba(66,133,244,0.25); background: rgba(66,133,244,0.03); }
+  .b-accent { border-color: rgba(79,70,229,0.25); background: rgba(79,70,229,0.03); }
+  .b-strands { border-color: rgba(5,150,105,0.25); background: rgba(5,150,105,0.03); }
+  .b-orange { border-color: rgba(194,65,12,0.25); background: rgba(194,65,12,0.03); }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.8;
+  }
+  .footer strong { font-weight: 500; color: var(--text); }
+
+  /* ── Connector labels ── */
+  .connector {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    text-align: center;
+    padding: 2px 0;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Cloud environment bounding boxes ── */
+  .env-box {
+    position: relative;
+    border: 2px dashed;
+    border-radius: 20px;
+    padding: 24px 20px 20px;
+    margin-bottom: 16px;
+  }
+  .env-box .env-label {
+    position: absolute;
+    top: -11px;
+    right: 20px;
+    padding: 2px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 6px;
+  }
+  .env-aws {
+    border-color: rgba(8,145,178,0.3);
+    background: rgba(8,145,178,0.015);
+  }
+  .env-aws .env-label {
+    background: #0891b2;
+    color: white;
+  }
+  .env-gcp {
+    border-color: rgba(66,133,244,0.3);
+    background: rgba(66,133,244,0.015);
+  }
+  .env-gcp .env-label {
+    background: #4285f4;
+    color: white;
+  }
+</style>
+</head>
+<body>
+
+<div class="diagram">
+  <h1>AWS <span>×</span> GCP <span>/</span> Agents</h1>
+  <p class="subtitle">Multi-cloud Agent Interoperability — Architecture Diagram</p>
+
+  <!-- ═══ TOP ROW: React Frontend + GCP box ═══ -->
+  <div class="grid-2" style="margin-bottom: 4px;">
+    <!-- Left: React Frontend -->
+    <div style="display:flex; flex-direction:column; align-items:center;">
+      <div class="node">
+        <span class="icon">🖥️</span>
+        <div><strong>React Frontend</strong><span class="sub">Google Sign-In → Amazon Cognito PKCE</span></div>
+      </div>
+      <div class="arrow-down">
+        <div class="line" style="height:16px"></div>
+        <div class="label">A2A · Amazon Cognito JWT (email)</div>
+        <div class="line" style="height:16px"></div>
+        <div class="head"></div>
+      </div>
+    </div>
+    <!-- Right: Google Cloud bounding box -->
+    <div style="display:flex; flex-direction:column; align-items:center;">
+      <div class="env-box env-gcp" style="padding:16px 24px 14px; margin-bottom:8px;">
+        <span class="env-label">Google Cloud</span>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <div class="node" style="border-color: rgba(66,133,244,0.3);">
+            <span class="icon">🔷</span>
+            <div><strong class="c-gcp">Gemini Enterprise</strong><span class="sub">A2A via Proxy · Google OAuth</span></div>
+          </div>
+          <div class="node small" style="border-color: rgba(66,133,244,0.3);">
+            <span class="icon">✦</span>
+            <div><strong class="c-gcp">Gemini 2.5 Flash API</strong><span class="sub">Model invocation from ADK Gemini + Strands Gemini</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="arrow-down">
+        <div class="line"></div>
+        <div class="label">A2A · Google → Amazon Cognito</div>
+        <div class="line" style="height:8px"></div>
+        <div class="head"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AWS ENVIRONMENT ═══ -->
+  <div class="env-box env-aws">
+  <span class="env-label">AWS (eu-west-1)</span>
+
+  <!-- Gemini Proxy (runs on AWS API Gateway + Lambda) -->
+  <div style="display:flex; justify-content:flex-end; margin-bottom:8px; padding-right:5%;">
+    <div class="layer b-gcp" style="padding:16px 20px 14px; display:inline-flex; gap:10px; align-items:center;">
+      <span class="layer-label c-gcp">Gemini Proxy — Multi-Agent Router</span>
+      <div class="node small">
+        <span class="icon">🔐</span>
+        <div><strong>Custom Authorizer</strong><span class="sub">Google + Amazon Cognito tokens</span></div>
+      </div>
+      <div class="node small">
+        <span class="icon">🔀</span>
+        <div><strong>AWS Lambda Router</strong><span class="sub">/bedrock /gemini /strands-*</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down"><div class="line"></div><div class="head"></div></div>
+
+  <!-- ═══ AGENTCORE RUNTIME — ADK ═══ -->
+  <div class="layer b-aws">
+    <span class="layer-label c-aws">Amazon Bedrock AgentCore Runtime — ADK Agents</span>
+    <div class="row">
+      <div class="node">
+        <span class="icon">🧠</span>
+        <div><strong class="c-aws">ADK Bedrock</strong><span class="sub">Anthropic Claude Sonnet 4.6</span></div>
+      </div>
+      <div class="node" style="border-color: rgba(66,133,244,0.25);">
+        <span class="icon">🧠</span>
+        <div><strong style="color:#ca8a04">ADK Gemini</strong><span class="sub">Gemini 2.5 Flash → GCP ↗</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AGENTCORE RUNTIME — STRANDS ═══ -->
+  <div class="layer b-strands">
+    <span class="layer-label c-strands">Amazon Bedrock AgentCore Runtime — Strands Agents</span>
+    <div class="row">
+      <div class="node">
+        <span class="icon">⚡</span>
+        <div><strong class="c-strands">Strands Bedrock</strong><span class="sub">Anthropic Claude Sonnet 4.6</span></div>
+      </div>
+      <div class="node" style="border-color: rgba(66,133,244,0.25);">
+        <span class="icon">⚡</span>
+        <div><strong style="color:#7c3aed">Strands Gemini</strong><span class="sub">Gemini 2.5 Flash → GCP ↗</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-row">
+    <div class="arrow-down">
+      <div class="line"></div>
+      <div class="label">MCP (Gateway)</div>
+      <div class="line" style="height:8px"></div>
+      <div class="head"></div>
+    </div>
+    <div class="arrow-down">
+      <div class="line"></div>
+      <div class="label">MCP (Direct)</div>
+      <div class="line" style="height:8px"></div>
+      <div class="head"></div>
+    </div>
+  </div>
+
+  <!-- ═══ TOOL SOURCES ═══ -->
+  <div class="grid-2">
+    <!-- Gateway -->
+    <div class="layer b-accent">
+      <span class="layer-label c-accent">Amazon Bedrock AgentCore Gateway</span>
+      <div class="col">
+        <div class="node small">
+          <span class="icon" style="font-family:'JetBrains Mono';font-weight:700;font-size:13px;color:var(--accent)">λ</span>
+          <div><strong>Weather AWS Lambda</strong><span class="sub">get_weather</span></div>
+        </div>
+        <div class="node small">
+          <span class="icon" style="font-family:'JetBrains Mono';font-weight:700;font-size:13px;color:var(--accent)">λ</span>
+          <div><strong>Calculator AWS Lambda</strong><span class="sub">calculate</span></div>
+        </div>
+        <div class="node small">
+          <span class="icon">🔌</span>
+          <div><strong>MCP Server A</strong><span class="sub">word_count · summarize · keywords</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Direct MCP -->
+    <div class="layer b-orange">
+      <span class="layer-label c-orange">MCP Server B (Direct)</span>
+      <div class="col">
+        <div class="node small">
+          <span class="icon">🌡️</span>
+          <div><strong>convert_temperature</strong><span class="sub">°C ↔ °F ↔ K</span></div>
+        </div>
+        <div class="node small">
+          <span class="icon">📏</span>
+          <div><strong>convert_distance</strong><span class="sub">km · miles · nm · ft</span></div>
+        </div>
+        <div class="node small">
+          <span class="icon">⚖️</span>
+          <div><strong>convert_weight</strong><span class="sub">kg · lbs · oz · tons</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- end AWS env-box -->
+
+  <!-- ═══ IDENTITY PROPAGATION ═══ -->
+  <div class="layer" style="margin-top:20px; background: rgba(79,70,229,0.02); border-color: rgba(79,70,229,0.15);">
+    <span class="layer-label c-accent">Identity Propagation (end-to-end)</span>
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--muted);">
+      <span class="node small" style="border-color:rgba(66,133,244,0.3)"><span class="icon">🔑</span> Google Sign-In</span>
+      <span>→</span>
+      <span class="node small" style="border-color:rgba(8,145,178,0.3)"><span class="icon">🏛️</span> Amazon Cognito <span class="sub" style="display:inline">Google federation</span></span>
+      <span>→</span>
+      <span style="font-weight:500;color:var(--text)">JWT + email</span>
+      <span style="font-size:9px">(Pre-Token V2)</span>
+      <span>→</span>
+      <span class="node small" style="border-color:rgba(8,145,178,0.3)"><span class="icon">☁️</span> Amazon Bedrock AgentCore <span class="sub" style="display:inline">Auth header</span></span>
+      <span>→</span>
+      <span class="node small"><span class="icon">👤</span> Agent <span class="sub" style="display:inline">get_current_user</span></span>
+    </div>
+  </div>
+
+  <!-- ═══ INFRA TAGS ═══ -->
+  <div class="tags">
+    <span class="tag">AWS CDK</span>
+    <span class="tag">Amazon Cognito</span>
+    <span class="tag">Google OIDC</span>
+    <span class="tag">eu-west-1</span>
+    <span class="tag">Docker ARM64</span>
+    <span class="tag">ADK</span>
+    <span class="tag">Strands Agents</span>
+    <span class="tag">A2A Protocol</span>
+    <span class="tag">MCP</span>
+  </div>
+
+  <div class="footer">
+    <strong>4 agents</strong> (2 ADK + 2 Strands Agents) × <strong>2 LLM providers</strong> (Anthropic Claude via Amazon Bedrock + Google Gemini 2.5 Flash) on Amazon Bedrock AgentCore Runtime<br>
+    <strong>3 Gateway targets</strong> (2 AWS Lambda + 1 MCP Server) · <strong>1 Direct MCP Server</strong> · <strong>Google Sign-In → Amazon Cognito PKCE</strong><br>
+    React frontend + Gemini Enterprise consuming agents via <strong>A2A JSON-RPC</strong> · <strong>Identity end-to-end</strong>
+  </div>
+</div>
+
+</body>
+</html>

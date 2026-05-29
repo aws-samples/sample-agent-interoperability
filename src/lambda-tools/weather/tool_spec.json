@@ -1,0 +1,16 @@
+[
+  {
+    "name": "get_weather",
+    "description": "Get current weather information for a city including temperature, conditions, and humidity.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "Name of the city to get weather for (e.g. 'Paris', 'London', 'Tokyo')"
+        }
+      },
+      "required": ["city"]
+    }
+  }
+]
